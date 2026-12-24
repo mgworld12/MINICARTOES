@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DANFE Planilha" />
+  <title>DANFE Scanner -> Planilha</title>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+      padding-bottom: 40px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 100px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .grow {
+      flex: 1 1 280px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button.success {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    button.success:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #475569;
+    }
+
+    .scanner-box {
+      position: relative;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      background: #000;
+    }
+
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scan-frame {
+      width: 210px;
+      height: 210px;
+      border: 2px solid rgba(34, 197, 94, 0.9);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status.ok {
+      color: #86efac;
+    }
+
+    .status.error {
+      color: #fca5a5;
+    }
+
+    .meta {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #172033;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td[contenteditable="true"]:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>DANFE Scanner -> Planilha</h1>
+        <p class="subtitle">Leia o QR Code pela câmera do celular ou use a Chave de Acesso para montar a lista.</p>
+      </div>
+      <button type="button" id="btnInstall" class="success" style="display: none;">Instalar App</button>
+    </header>
+
+    <div class="card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="camera">QR Code (Câmera)</button>
+        <button type="button" class="tab-btn" data-tab="chave">Chave de Acesso</button>
+        <button type="button" class="tab-btn" data-tab="codigo">Colar HTML / XML</button>
+      </div>
+
+      <!-- ABA 1: QR CODE PELA CÂMERA -->
+      <div id="panel-camera" class="tab-panel active">
+        <div class="scanner-box">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="scan-overlay">
+            <div class="scan-frame"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button type="button" id="btnStartCam" class="success">Iniciar Câmera</button>
+          <button type="button" id="btnStopCam" class="secondary">Parar Câmera</button>
+          <button type="button" id="btnExemplo" class="secondary">Testar com Exemplo</button>
+        </div>
+
+        <div class="row">
+          <div class="grow">
+            <label for="qrTexto">Link / Conteúdo lido do QR Code</label>
+            <input type="text" id="qrTexto" placeholder="Aparecerá aqui automaticamente ao ler o QR Code..." />
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom: 0;">
+          <button type="button" id="btnBuscarQr">Buscar Itens do QR Code</button>
+          <button type="button" id="btnAbrirQr" class="secondary">Abrir Link no Navegador</button>
+        </div>
+      </div>
+
+      <!-- ABA 2: CHAVE DE ACESSO -->
+      <div id="panel-chave" class="tab-panel">
+        <div class="row">
+          <div class="grow">
+            <label for="chaveInput">Chave de Acesso (44 caracteres)</label>
+            <input type="text" id="chaveInput" maxlength="60" placeholder="Digite ou cole a chave de acesso..." />
+          </div>
+        </div>
+        <div class="row" style="margin-bottom: 0;">
+          <button type="button" id="btnBuscarChave">Buscar pela Chave</button>
+          <button type="button" id="btnAbrirChave" class="secondary">Abrir Consulta no Navegador</button>
+        </div>
+      </div>
+
+      <!-- ABA 3: HTML / XML -->
+      <div id="panel-codigo" class="tab-panel">
+        <label for="rawInput">HTML da página ou XML da NF-e / NFC-e</label>
+        <textarea id="rawInput" placeholder="Cole aqui o HTML ou XML da DANFE..."></textarea>
+        <div class="row" style="margin-top: 8px; margin-bottom: 0;">
+          <button type="button" id="btnExtrairRaw">Extrair Itens</button>
+        </div>
+      </div>
+
+      <div id="metaBox" class="meta"></div>
+      <div id="status" class="status">Toque em "Iniciar Câmera" para escanear o QR Code da DANFE.</div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong>Lista de Produtos</strong>
+          <span id="countBadge" class="hint" style="margin-left: 6px;">0 itens</span>
+        </div>
+        <div class="row" style="margin-bottom: 0;">
+          <button type="button" id="btnAddRow" class="secondary">+ Linha</button>
+          <button type="button" id="btnCopiar" class="success">Copiar para Planilha</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome do Produto</th>
+              <th>Descrição do Produto</th>
+              <th>Código de Barras</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyProdutos">
+            <tr>
+              <td colspan="3" class="empty">Nenhum produto extraído ainda.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="hint">
+        Ao clicar em <strong>Copiar para Planilha</strong>, os itens vão separados por tabulação para colar direto no Excel ou Google Sheets.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ---------- PWA EM ARQUIVO ÚNICO (MANIFEST + SERVICE WORKER VIA BLOB) ----------
+    (function configurarPWA() {
+      const svgIcon = encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+          <rect width="192" height="192" rx="36" fill="#0f172a"/>
+          <rect x="34" y="34" width="124" height="124" rx="18" fill="none" stroke="#22c55e" stroke-width="10"/>
+          <path d="M62 96h68M96 62v68" stroke="#3b82f6" stroke-width="10" stroke-linecap="round"/>
+        </svg>`
+      );
+      const iconDataUrl = `data:image/svg+xml,${svgIcon}`;
+
+      const appleLink = document.createElement("link");
+      appleLink.rel = "apple-touch-icon";
+      appleLink.href = iconDataUrl;
+      document.head.appendChild(appleLink);
+
+      const manifestObj = {
+        name: "DANFE Scanner para Planilha",
+        short_name: "DANFE Planilha",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          {
+            src: iconDataUrl,
+            sizes: "192x192",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = manifestUrl;
+      document.head.appendChild(manifestLink);
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        const swCode = `
+          const CACHE_NAME = "danfe-pwa-v1";
+          self.addEventListener("install", (event) => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(["./"]).catch(() => {}))
+            );
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+
+      let deferredPrompt = null;
+      const btnInstall = document.getElementById("btnInstall");
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btnInstall.style.display = "inline-block";
+      });
+
+      btnInstall.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btnInstall.style.display = "none";
+      });
+    })();
+
+    // ---------- DADOS E EXTRAÇÃO ----------
+    const UF_POR_CODIGO = {
+      "11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA",
+      "16": "AP", "17": "TO", "21": "MA", "22": "PI", "23": "CE",
+      "24": "RN", "25": "PB", "26": "PE", "27": "AL", "28": "SE",
+      "29": "BA", "31": "MG", "32": "ES", "33": "RJ", "35": "SP",
+      "41": "PR", "42": "SC", "43": "RS", "50": "MS", "51": "MT",
+      "52": "GO", "53": "DF"
+    };
+
+    const URL_NFCE_POR_UF = {
+      "11": "https://www.nfce.sefin.ro.gov.br/consultanfce/consultar.jsp",
+      "12": "https://www.sefaznet.ac.gov.br/nfce/consulta",
+      "13": "https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp",
+      "14": "https://www.sefaz.rr.gov.br/nfce/servlet/wp_consulta_nfce",
+      "15": "https://appnfc.sefa.pa.gov.br/portal-nfce/consulta/",
+      "16": "https://www.sefaz.ap.gov.br/nfce/nfce.php",
+      "17": "https://www.sefaz.to.gov.br/nfce/consulta",
+      "21": "https://www.nfce.sefaz.ma.gov.br/portal-nfce/consulta/",
+      "22": "https://www.sefaz.pi.gov.br/nfce/consulta",
+      "23": "https://nfce.sefaz.ce.gov.br/pages/consultaNFCe.jsf",
+      "24": "https://nfce.set.rn.gov.br/consultarNFCe.aspx",
+      "25": "https://www.receita.pb.gov.br/nfce/consulta",
+      "26": "https://nfce.sefaz.pe.gov.br/nfce-web/consultarNFCe",
+      "27": "https://www.sefaz.al.gov.br/nfce/consulta",
+      "28": "https://www.nfce.segov.br/nfce/consulta",
+      "29": "https://www.sefaz.ba.gov.br/nfce/consulta",
+      "31": "https://nfce.fazenda.mg.gov.br/portalnfce",
+      "32": "https://app.sefaz.es.gov.br/ConsultaNFCe",
+      "33": "https://www.fazenda.rj.gov.br/nfce/consulta",
+      "35": "https://www.nfce.fazenda.sp.gov.br/consulta",
+      "41": "https://www.fazenda.pr.gov.br/nfce/consulta",
+      "42": "https://sat.sef.sc.gov.br/nfce/consulta",
+      "43": "https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx",
+      "50": "https://www.dfe.ms.gov.br/nfce/consulta",
+      "51": "https://www.sefaz.mt.gov.br/nfce/consultanfce",
+      "52": "https://www.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe.jsf",
+      "53": "https://www.fazenda.df.gov.br/nfce/consulta"
+    };
+
+    let produtos = [];
+    let stream = null;
+    let rafId = null;
+    let jsQRCarregado = false;
+
+    const statusEl = document.getElementById("status");
+    const metaBoxEl = document.getElementById("metaBox");
+    const countBadgeEl = document.getElementById("countBadge");
+    const tbodyProdutosEl = document.getElementById("tbodyProdutos");
+    const qrTextoEl = document.getElementById("qrTexto");
+    const chaveInputEl = document.getElementById("chaveInput");
+    const rawInputEl = document.getElementById("rawInput");
+    const videoEl = document.getElementById("video");
+
+    function setStatus(msg, tipo = "") {
+      statusEl.textContent = msg;
+      statusEl.className = "status" + (tipo ? " " + tipo : "");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizarChave(raw) {
+      return String(raw || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    }
+
+    function inspecionarChave(chave) {
+      if (chave.length !== 44) return null;
+      const cUF = chave.slice(0, 2);
+      const modelo = chave.slice(20, 22);
+      return {
+        chave,
+        cUF,
+        uf: UF_POR_CODIGO[cUF] || `UF ${cUF}`,
+        tipo: modelo === "65" ? "NFC-e" : modelo === "55" ? "NF-e" : `Mod ${modelo}`,
+        urlConsulta: URL_NFCE_POR_UF[cUF] || "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx"
+      };
+    }
+
+    function extrairChaveDeTexto(texto) {
+      const limpo = String(texto || "").trim();
+      const direta = normalizarChave(limpo);
+      if (direta.length === 44) return direta;
+      try {
+        const u = new URL(limpo);
+        const pChave = normalizarChave((u.searchParams.get("p") || "").split("|")[0] || "");
+        if (pChave.length === 44) return pChave;
+        const paramChave = normalizarChave(u.searchParams.get("chNFe") || u.searchParams.get("chave") || "");
+        if (paramChave.length === 44) return paramChave;
+      } catch {}
+      const match = limpo.toUpperCase().match(/[A-Z0-9]{44}/);
+      return match ? match[0] : "";
+    }
+
+    function exibirMeta(info, url) {
+      const partes = [];
+      if (info) partes.push(`<strong>UF:</strong> ${escapeHtml(info.uf)} | <strong>Doc:</strong> ${escapeHtml(info.tipo)}`);
+      if (url) partes.push(`<strong>Link:</strong> ${escapeHtml(url)}`);
+      metaBoxEl.innerHTML = partes.join(" &nbsp;•&nbsp; ");
+      metaBoxEl.style.display = partes.length ? "block" : "none";
+    }
+
+    function renderTabela() {
+      countBadgeEl.textContent = `${produtos.length} ${produtos.length === 1 ? "item" : "itens"}`;
+      if (!produtos.length) {
+        tbodyProdutosEl.innerHTML = `<tr><td colspan="3" class="empty">Nenhum produto extraído ainda.</td></tr>`;
+        return;
+      }
+      tbodyProdutosEl.innerHTML = produtos
+        .map(
+          (item, i) => `
+          <tr data-i="${i}">
+            <td contenteditable="true" data-c="nome">${escapeHtml(item.nome)}</td>
+            <td contenteditable="true" data-c="descricao">${escapeHtml(item.descricao)}</td>
+            <td contenteditable="true" data-c="codigoBarras">${escapeHtml(item.codigoBarras)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    tbodyProdutosEl.addEventListener("input", (e) => {
+      const td = e.target.closest("td[data-c]");
+      if (!td) return;
+      const i = Number(td.closest("tr")?.dataset?.i);
+      const c = td.dataset.c;
+      if (!Number.isNaN(i) && produtos[i] && c) {
+        produtos[i][c] = td.textContent.trim();
+      }
+    });
+
+    function parseXml(doc) {
+      const out = [];
+      doc.querySelectorAll("det").forEach((det) => {
+        const prod = det.querySelector("prod");
+        if (!prod) return;
+        const xProd = prod.querySelector("xProd")?.textContent?.trim() || "";
+        const infAdProd = det.querySelector("infAdProd")?.textContent?.trim() || "";
+        const cProd = prod.querySelector("cProd")?.textContent?.trim() || "";
+        const qCom = prod.querySelector("qCom")?.textContent?.trim() || "";
+        const uCom = prod.querySelector("uCom")?.textContent?.trim() || "";
+        const cEAN = prod.querySelector("cEAN")?.textContent?.trim() || "";
+        const cEANTrib = prod.querySelector("cEANTrib")?.textContent?.trim() || "";
+        const rawCode = cEAN && cEAN.toUpperCase() !== "SEM GTIN" ? cEAN : cEANTrib;
+        const codigoBarras = rawCode && rawCode.toUpperCase() !== "SEM GTIN" ? rawCode : "";
+        const nome = xProd.split(" - ")[0].trim() || xProd;
+        const extras = [infAdProd, cProd ? `Cód: ${cProd}` : "", qCom && uCom ? `Qtd: ${qCom} ${uCom}` : ""]
+          .filter(Boolean)
+          .join(" | ");
+        const descricao = extras ? `${xProd} — ${extras}` : xProd;
+        if (nome || descricao || codigoBarras) {
+          out.push({ nome, descricao, codigoBarras });
+        }
+      });
+      return out;
+    }
+
+    function parseHtml(doc) {
+      const out = [];
+      doc.querySelectorAll("table tr").forEach((tr) => {
+        const cells = Array.from(tr.querySelectorAll("td"))
+          .map((td) => td.textContent.replace(/\s+/g, " ").trim())
+          .filter(Boolean);
+        if (cells.length < 2) return;
+        const idxBarcode = cells.findIndex((t) => /\b\d{8,14}\b/.test(t));
+        const codigoBarras = idxBarcode !== -1 ? (cells[idxBarcode].match(/\b\d{8,14}\b/)?.[0] || "") : "";
+        const candidatos = cells.filter((_, idx) => idx !== idxBarcode);
+        const descricao = candidatos.sort((a, b) => b.length - a.length)[0] || cells[0];
+        const nome = descricao.split(" - ")[0].split(",")[0].trim();
+        const lower = descricao.toLowerCase();
+        if ((lower.includes("descrição") && lower.includes("código")) || lower.startsWith("valor total") || lower.startsWith("subtotal")) {
+          return;
+        }
+        out.push({ nome, descricao, codigoBarras });
+      });
+      return out;
+    }
+
+    function extrairItens(texto) {
+      const limpo = String(texto || "").trim();
+      if (!limpo) return [];
+      if (limpo.startsWith("<") && (limpo.includes("<nfeProc") || limpo.includes("<NFe") || limpo.includes("<det"))) {
+        const xmlDoc = new DOMParser().parseFromString(limpo, "application/xml");
+        if (!xmlDoc.querySelector("parsererror")) {
+          const itens = parseXml(xmlDoc);
+          if (itens.length) return itens;
+        }
+      }
+      const htmlDoc = new DOMParser().parseFromString(limpo, "text/html");
+      return parseHtml(htmlDoc);
+    }
+
+    async function buscarUrl(url) {
+      setStatus("Tentando buscar dados do link...", "");
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const texto = await res.text();
+        rawInputEl.value = texto;
+        const itens = extrairItens(texto);
+        if (itens.length) {
+          produtos = itens;
+          renderTabela();
+          setStatus(`${itens.length} produto(s) carregado(s).`, "ok");
+        } else {
+          setStatus("Página carregada sem itens reconhecidos automaticamente. Cole o HTML/XML na aba correspondente se precisar.", "error");
+        }
+      } catch (err) {
+        setStatus(`Acesso direto bloqueado (${err.message}). Use "Abrir Link no Navegador" e cole o HTML/XML na aba "Colar HTML / XML".`, "error");
+      }
+    }
+
+    // ---------- CÂMERA DO CELULAR ----------
+    async function garantirJsQR() {
+      if (jsQRCarregado || typeof window.jsQR === "function") {
+        jsQRCarregado = true;
+        return typeof window.jsQR === "function";
+      }
+      return new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+        s.onload = () => {
+          jsQRCarregado = typeof window.jsQR === "function";
+          resolve(jsQRCarregado);
+        };
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    function pararCamera() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+      }
+      videoEl.srcObject = null;
+    }
+
+    async function iniciarCamera() {
+      pararCamera();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("Câmera indisponível neste dispositivo ou contexto (use HTTPS).", "error");
+        return;
+      }
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        setStatus("Câmera ativa. Aponte para o QR Code da DANFE...", "");
+
+        const temNativo = "BarcodeDetector" in window;
+        const detector = temNativo ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+        const temJsQR = !temNativo ? await garantirJsQR() : false;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        const escanear = async () => {
+          if (!stream) return;
+          if (videoEl.readyState >= videoEl.HAVE_ENOUGH_DATA) {
+            try {
+              let valorLido = "";
+              if (detector) {
+                const codigos = await detector.detect(videoEl);
+                if (codigos.length && codigos[0].rawValue) {
+                  valorLido = codigos[0].rawValue;
+                }
+              } else if (temJsQR && ctx) {
+                canvas.width = videoEl.videoWidth;
+                canvas.height = videoEl.videoHeight;
+                if (canvas.width && canvas.height) {
+                  ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                  const qr = window.jsQR(imgData.data, imgData.width, imgData.height);
+                  if (qr && qr.data) valorLido = qr.data;
+                }
+              }
+
+              if (valorLido) {
+                qrTextoEl.value = valorLido;
+                pararCamera();
+                const chave = extrairChaveDeTexto(valorLido);
+                const info = inspecionarChave(chave);
+                exibirMeta(info, valorLido);
+                setStatus("QR Code lido pela câmera!", "ok");
+                try {
+                  new URL(valorLido);
+                  buscarUrl(valorLido);
+                } catch {
+                  if (info) buscarUrl(info.urlConsulta);
+                }
+                return;
+              }
+            } catch {}
+          }
+          rafId = requestAnimationFrame(escanear);
+        };
+
+        rafId = requestAnimationFrame(escanear);
+      } catch (err) {
+        setStatus(`Erro ao abrir câmera: ${err.message}`, "error");
+      }
+    }
+
+    // ---------- EVENTOS DA INTERFACE ----------
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab !== "camera") pararCamera();
+      });
+    });
+
+    document.getElementById("btnStartCam").addEventListener("click", iniciarCamera);
+    document.getElementById("btnStopCam").addEventListener("click", () => {
+      pararCamera();
+      setStatus("Câmera parada.", "");
+    });
+
+    document.getElementById("btnBuscarQr").addEventListener("click", () => {
+      const val = qrTextoEl.value.trim();
+      if (!val) {
+        setStatus("Nenhum link ou código de QR Code informado.", "error");
+        return;
+      }
+      const info = inspecionarChave(extrairChaveDeTexto(val));
+      exibirMeta(info, val);
+      buscarUrl(val);
+    });
+
+    document.getElementById("btnAbrirQr").addEventListener("click", () => {
+      const val = qrTextoEl.value.trim();
+      try {
+        new URL(val);
+        window.open(val, "_blank", "noopener,noreferrer");
+      } catch {
+        const info = inspecionarChave(extrairChaveDeTexto(val));
+        if (info) window.open(info.urlConsulta, "_blank", "noopener,noreferrer");
+        else setStatus("Link inválido para abrir.", "error");
+      }
+    });
+
+    document.getElementById("btnBuscarChave").addEventListener("click", () => {
+      const info = inspecionarChave(normalizarChave(chaveInputEl.value));
+      if (!info) {
+        setStatus("Chave de acesso inválida (deve ter 44 caracteres).", "error");
+        return;
+      }
+      exibirMeta(info, info.urlConsulta);
+      buscarUrl(info.urlConsulta);
+    });
+
+    document.getElementById("btnAbrirChave").addEventListener("click", () => {
+      const info = inspecionarChave(normalizarChave(chaveInputEl.value));
+      if (!info) {
+        setStatus("Informe uma chave de acesso de 44 caracteres.", "error");
+        return;
+      }
+      exibirMeta(info, info.urlConsulta);
+      window.open(info.urlConsulta, "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("btnExtrairRaw").addEventListener("click", () => {
+      const itens = extrairItens(rawInputEl.value);
+      produtos = itens;
+      renderTabela();
+      setStatus(itens.length ? `${itens.length} produto(s) extraído(s).` : "Nenhum produto encontrado.", itens.length ? "ok" : "error");
+    });
+
+    document.getElementById("btnAddRow").addEventListener("click", () => {
+      produtos.push({ nome: "", descricao: "", codigoBarras: "" });
+      renderTabela();
+      tbodyProdutosEl.querySelector("tr:last-child td")?.focus();
+    });
+
+    document.getElementById("btnCopiar").addEventListener("click", async () => {
+      if (!produtos.length) {
+        setStatus("Não há itens para copiar.", "error");
+        return;
+      }
+      const header = ["Nome do Produto", "Descrição do Produto", "Código de Barras"].join("\t");
+      const linhas = produtos.map((p) =>
+        [
+          (p.nome || "").replace(/\t|\r?\n/g, " "),
+          (p.descricao || "").replace(/\t|\r?\n/g, " "),
+          (p.codigoBarras || "").replace(/\t|\r?\n/g, " ")
+        ].join("\t")
+      );
+      const tsv = [header, ...linhas].join("\n");
+      try {
+        await navigator.clipboard.writeText(tsv);
+        setStatus("Copiado! Cole diretamente na sua planilha.", "ok");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = tsv;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        setStatus("Copiado! Cole diretamente na sua planilha.", "ok");
+      }
+    });
+
+    document.getElementById("btnExemplo").addEventListener("click", () => {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+      <nfeProc><NFe><infNFe>
+        <det nItem="1"><prod><cProd>01</cProd><cEAN>7891000053508</cEAN><xProd>Sabonete Neutro 90g</xProd><uCom>UN</uCom><qCom>3.0000</qCom><cEANTrib>7891000053508</cEANTrib></prod></det>
+        <det nItem="2"><prod><cProd>02</cProd><cEAN>7894900011517</cEAN><xProd>Refrigerante Cola 2L</xProd><uCom>UN</uCom><qCom>1.0000</qCom><cEANTrib>7894900011517</cEANTrib></prod></det>
+      </infNFe></NFe></nfeProc>`;
+      rawInputEl.value = xml;
+      produtos = extrairItens(xml);
+      renderTabela();
+      setStatus("Exemplo carregado com 2 produtos.", "ok");
+    });
+  </script>
+</body>
+</html>
